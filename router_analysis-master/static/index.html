@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>路由器评价分析系统</title>
+
+  <!-- Font Awesome 图标 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- ECharts -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <!-- 自定义样式 -->
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- ========== Header ========== -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <i class="fas fa-wifi"></i>
+        <span>路由器评价分析系统</span>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="overview">
+          <i class="fas fa-th-large"></i> 总览
+        </button>
+        <button class="nav-tab" data-tab="detail">
+          <i class="fas fa-search"></i> 产品详情
+        </button>
+        <button class="nav-tab" data-tab="compare">
+          <i class="fas fa-balance-scale"></i> 对比分析
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========== 加载遮罩 ========== -->
+  <div id="loading-overlay" style="display:flex; position:fixed; inset:0; background:rgba(255,255,255,0.85); z-index:999; align-items:center; justify-content:center; flex-direction:column; gap:16px;">
+    <div style="width:48px;height:48px;border:4px solid #e5e7eb;border-top-color:#3b82f6;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+    <span style="color:#6b7280;font-size:0.95rem;font-weight:500;">正在加载数据...</span>
+  </div>
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+
+  <!-- ========== 主内容区 ========== -->
+  <main class="main-container">
+
+    <!-- ===== Tab 1: 总览 ===== -->
+    <section class="tab-content active" id="tab-overview">
+      <!-- 产品卡片网格 -->
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fas fa-router"></i> 产品总览
+          <span class="badge" id="overview-count">7 款路由器</span>
+        </div>
+        <div class="search-box" id="overview-search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" id="overview-search-input"
+                 placeholder="搜索产品名 / 品牌 / 特性关键词..."
+                 autocomplete="off">
+          <button id="overview-search-clear" class="search-clear" style="display:none;"
+                  title="清除搜索">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+      <div class="product-cards-grid" id="product-cards-grid">
+        <!-- JS 动态渲染 -->
+      </div>
+
+      <!-- 总览图表 -->
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-yen-sign" style="color:#ef4444;"></i> 价格横向对比</div>
+          <div class="chart-container" id="chart-overview-price"></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-chart-bar" style="color:#3b82f6;"></i> 情感分布概览</div>
+          <div class="chart-container" id="chart-overview-sentiment"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Tab 2: 产品详情 ===== -->
+    <section class="tab-content" id="tab-detail">
+      <!-- 产品选择器 -->
+      <div class="product-selector" id="detail-product-selector">
+        <!-- JS 动态渲染 -->
+      </div>
+
+      <!-- 统计数字 -->
+      <div class="stats-row" id="detail-stats">
+        <!-- JS 动态渲染 -->
+      </div>
+
+      <!-- 情感环形图 + 优点雷达 -->
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-chart-pie" style="color:#8b5cf6;"></i> 情感分布</div>
+          <div class="chart-container" id="chart-detail-donut"></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-compass" style="color:#06b6d4;"></i> 优点维度雷达</div>
+          <div class="chart-container" id="chart-detail-radar"></div>
+        </div>
+      </div>
+
+      <!-- 相对优势 -->
+      <div class="chart-box full-width" style="margin-bottom:24px;">
+        <div class="chart-box-title"><i class="fas fa-trophy" style="color:#f59e0b;"></i> 相对优势评估</div>
+        <div class="advantages-list" id="detail-advantages">
+          <!-- JS 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- 正负面关键词 -->
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-thumbs-up" style="color:var(--sentiment-positive);"></i> 正面关键词 Top 15</div>
+          <div class="chart-container chart-tall" id="chart-detail-pos-keywords"></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-thumbs-down" style="color:var(--sentiment-negative);"></i> 负面关键词 Top 15</div>
+          <div class="chart-container chart-tall" id="chart-detail-neg-keywords"></div>
+        </div>
+      </div>
+
+      <!-- 问题分析 -->
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-exclamation-triangle" style="color:#f59e0b;"></i> 问题类别分析</div>
+          <div class="chart-container chart-tall" id="chart-detail-issues"></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-comment-dots" style="color:#8b5cf6;"></i> 问题评论示例 <span style="font-weight:400;font-size:0.75rem;color:var(--text-muted);">（点击展开）</span></div>
+          <div class="issue-list" id="detail-issue-examples">
+            <!-- JS 动态渲染 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 优缺点标签 + 词云 -->
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-star" style="color:#f59e0b;"></i> 产品优势</div>
+          <div class="tag-cloud" id="detail-strengths">
+            <!-- JS 动态渲染 -->
+          </div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-box-title"><i class="fas fa-exclamation-circle" style="color:#ef4444;"></i> 产品不足</div>
+          <div class="tag-cloud" id="detail-weaknesses">
+            <!-- JS 动态渲染 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 词云 -->
+      <div class="chart-box full-width" style="margin-bottom:24px;">
+        <div class="chart-box-title"><i class="fas fa-cloud" style="color:#6366f1;"></i> 词云可视化</div>
+        <div class="wordcloud-toggle">
+          <button class="active" data-wc="positive">👍 好评词云</button>
+          <button data-wc="negative">👎 差评词云</button>
+        </div>
+        <div class="wordcloud-img-wrap" id="detail-wordcloud">
+          <img src="" alt="词云" id="wordcloud-image" style="max-height:360px;">
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Tab 3: 对比分析 ===== -->
+    <section class="tab-content" id="tab-compare">
+      <!-- 多选选择器 -->
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fas fa-balance-scale"></i> 产品对比
+          <span class="badge" id="compare-select-count">已选 0 个</span>
+        </div>
+        <div class="select-actions">
+          <button class="btn-sm" id="btn-select-all"><i class="fas fa-check-square"></i> 全选</button>
+          <button class="btn-sm" id="btn-deselect-all"><i class="fas fa-square"></i> 取消全选</button>
+        </div>
+      </div>
+      <div class="multi-selector" id="compare-selector">
+        <!-- JS 动态渲染 -->
+      </div>
+
+      <!-- 对比空状态 -->
+      <div class="empty-state" id="compare-empty">
+        <i class="fas fa-hand-pointer"></i>
+        <p>请至少选择 2 个产品进行对比分析</p>
+        <p class="hint">勾选上方产品芯片即可开始对比</p>
+      </div>
+
+      <!-- 对比内容区（默认隐藏） -->
+      <div id="compare-content" style="display:none;">
+        <!-- 价格+评论数 -->
+        <div class="charts-row">
+          <div class="chart-box">
+            <div class="chart-box-title"><i class="fas fa-yen-sign" style="color:#ef4444;"></i> 价格对比</div>
+            <div class="chart-container chart-short" id="chart-compare-price"></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-box-title"><i class="fas fa-comments" style="color:#3b82f6;"></i> 评论数对比</div>
+            <div class="chart-container chart-short" id="chart-compare-reviews"></div>
+          </div>
+        </div>
+
+        <!-- 情感分布对比 -->
+        <div class="charts-row">
+          <div class="chart-box">
+            <div class="chart-box-title"><i class="fas fa-chart-bar" style="color:#8b5cf6;"></i> 情感分布对比</div>
+            <div class="chart-container" id="chart-compare-sentiment"></div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-box-title"><i class="fas fa-compass" style="color:#06b6d4;"></i> 优点维度对比</div>
+            <div class="chart-container" id="chart-compare-radar"></div>
+          </div>
+        </div>
+
+        <!-- 问题对比 -->
+        <div class="chart-box full-width" style="margin-bottom:24px;">
+          <div class="chart-box-title"><i class="fas fa-exclamation-triangle" style="color:#f59e0b;"></i> 问题类别对比</div>
+          <div class="chart-container chart-tall" id="chart-compare-issues"></div>
+        </div>
+
+        <!-- 综合对比表格 -->
+        <div class="chart-box full-width">
+          <div class="chart-box-title"><i class="fas fa-table" style="color:#6366f1;"></i> 综合对比表</div>
+          <div class="compare-table-wrap" id="compare-table-wrap">
+            <!-- JS 动态渲染 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========== Footer ========== -->
+  <footer class="footer">
+    <p><i class="far fa-copyright"></i> 数据来源：中关村在线 & 京东 | 仅供学术分析使用</p>
+    <p style="margin-top:4px;">情感分析基于 SnowNLP · 可视化基于 ECharts</p>
+  </footer>
+
+  <!-- ========== Toast 容器 ========== -->
+  <div id="toast-container"></div>
+
+  <!-- ========== JS 脚本（按依赖顺序加载） ========== -->
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/store.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/ui.js"></script>
+  <script src="/static/js/app.js"></script>
+
+</body>
+</html>
